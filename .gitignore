@@ -1,0 +1,23 @@
+target/
+.m2/
+.tools/
+.idea/
+.vscode/
+*.iml
+data/
+logs/
+.DS_Store
+*.log
+
+# 本地运行数据与模型权重
+models/
+# 开发工具与内部流程
+.superpowers/
+.omo/
+.playwright-mcp/
+.codegraph/
+# 本地数据库文件
+*.mv.db
+*.trace.db
+# 内部文档（暂不开源）
+docs/

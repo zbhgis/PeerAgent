@@ -1,0 +1,8 @@
+# 【Docker数据库接入】MySQL 运行于 Docker，宿主机端口 13307（容器内部 3306）；启动方式：docker compose up -d mysql redis
+# 本地运行：mvn spring-boot:run -Dspring-boot.run.profiles=mysql
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:13307/peeragent?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai}
+    username: ${DB_USERNAME:peeragent}
+    password: ${DB_PASSWORD:peeragent}
+    driver-class-name: com.mysql.cj.jdbc.Driver

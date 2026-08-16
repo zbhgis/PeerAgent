@@ -1,0 +1,79 @@
+services:
+  app:
+    build: .
+    image: peeragent-agent:0.1.0
+    container_name: peeragent-agent
+    depends_on:
+      - mysql
+      - redis
+      - chroma
+    environment:
+      SERVER_PORT: 8080
+      SPRING_PROFILES_ACTIVE: mysql
+      DB_URL: jdbc:mysql://mysql:3306/peeragent?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+      DB_USERNAME: peeragent
+      DB_PASSWORD: peeragent
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      AI_PROVIDER: ${AI_PROVIDER:-ollama}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-peeragent-qwen2.5-7b-ft:latest}
+      USE_CHROMA: ${USE_CHROMA:-true}
+      CHROMA_BASE_URL: http://chroma:8000
+      MEMORY_USE_CHROMA: ${MEMORY_USE_CHROMA:-true}
+      MEMORY_CHROMA_BASE_URL: http://chroma:8000
+      MEMORY_CHROMA_COLLECTION: ${MEMORY_CHROMA_COLLECTION:-peeragent_user_memory}
+      MCP_EMAIL_MODE: ${MCP_EMAIL_MODE:-log}
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/app/data
+
+  mysql:
+    image: mysql:8.4
+    container_name: peeragent-mysql
+    environment:
+      MYSQL_DATABASE: peeragent
+      MYSQL_USER: peeragent
+      MYSQL_PASSWORD: peeragent
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      # 【冷门端口】宿主机 13307 → 容器 3306（避开同机其他 MySQL 占用）
+      - "13307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: peeragent-redis
+    command: redis-server --appendonly yes
+    ports:
+      # 【冷门端口】宿主机 16380 → 容器 6379（避开同机其他 Redis 占用）
+      - "16380:6379"
+    volumes:
+      - redis-data:/data
+
+  chroma:
+    image: chromadb/chroma:latest
+    container_name: peeragent-chroma
+    ports:
+      # 【冷门端口】宿主机 18000 → 容器 8000
+      - "18000:8000"
+    volumes:
+      - chroma-data:/chroma/chroma
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: peeragent-mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  mysql-data:
+  redis-data:
+  chroma-data:

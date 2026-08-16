@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PeerAgent</title>
+  <link rel="stylesheet" href="/styles.css?v=20260816-redesign">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <!-- 登录视图：未认证时的唯一可见区，居中品牌卡片 + 账号/密码表单 + 错误提示 + 演示账号区。 -->
+  <section id="loginView" class="login-view">
+    <div class="login-card">
+      <div class="login-brand">
+        <img class="login-logo" src="/assets/peeragent-campus-companion.png" alt="PeerAgent 品牌图">
+        <h1>PeerAgent</h1>
+        <p class="login-subtitle">Campus Companion</p>
+      </div>
+
+      <form id="loginForm" class="login-form">
+        <label class="field">
+          <span>账号</span>
+          <input id="username" name="username" autocomplete="username" placeholder="请输入账号">
+        </label>
+        <label class="field">
+          <span>密码</span>
+          <input id="password" name="password" type="password" autocomplete="current-password" placeholder="请输入密码">
+        </label>
+        <label class="remember">
+          <input id="rememberMe" name="remember-me" type="checkbox">
+          <span>记住我</span>
+        </label>
+        <p id="loginError" class="login-error" hidden></p>
+        <button type="submit" class="primary-action">登录</button>
+      </form>
+
+      <div id="demoAccounts" class="demo-accounts" hidden>
+        <p class="demo-heading">演示账号</p>
+        <button type="button" class="demo-account" data-username="student" data-password="student123">
+          <strong>学生</strong>
+          <small>student / student123</small>
+        </button>
+        <button type="button" class="demo-account" data-username="admin" data-password="admin123">
+          <strong>管理员</strong>
+          <small>admin / admin123</small>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 工作区主容器：认证成功后显示，内部由左栏侧栏 + 右侧主面板组成。 -->
+  <main class="shell" hidden>
+    <div class="workspace">
+      <!-- 左栏侧栏：顶部品牌、中部（学生=会话列表 / 管理员=导航菜单）、底部共享用户信息 + 退出登录。 -->
+      <aside class="sidebar">
+        <div class="sidebar-brand">
+          <span class="brand-mark">PA</span>
+          <span class="brand-name">PeerAgent</span>
+          <button id="sidebarToggle" type="button" class="sidebar-toggle" aria-label="折叠侧边栏">☰</button>
+        </div>
+
+        <!-- 学生侧栏内容：新对话按钮 + 会话历史列表。 -->
+        <div id="studentSidebar" class="sidebar-body" hidden>
+          <button id="newSessionButton" type="button" class="new-session">+ 新对话</button>
+          <div class="sidebar-section-label">历史会话</div>
+          <nav id="sessionList" class="session-list" aria-label="历史会话"></nav>
+        </div>
+
+        <!-- 管理员侧栏内容：导航菜单 + 后台巡检摘要（高风险/邮件失败/报告总数）。 -->
+        <div id="adminSidebar" class="sidebar-body" hidden>
+          <div class="sidebar-section-label">后台菜单</div>
+          <nav id="adminNav" class="admin-nav" aria-label="管理后台导航">
+            <button type="button" class="admin-nav-item" data-admin-panel="overview">总览</button>
+            <button type="button" class="admin-nav-item" data-admin-panel="reports">对话记录</button>
+            <button type="button" class="admin-nav-item" data-admin-panel="excel">Excel 记录</button>
+            <button type="button" class="admin-nav-item" data-admin-panel="email">邮件记录</button>
+            <button type="button" class="admin-nav-item" data-admin-panel="traces">运行轨迹</button>
+            <button type="button" class="admin-nav-item" data-admin-panel="knowledge">知识库上传</button>
+            <button type="button" class="admin-nav-item" data-admin-panel="audit">审计日志</button>
+            <button type="button" class="admin-nav-item" data-admin-panel="users">用户管理</button>
+          </nav>
+          <div class="sidebar-section-label">后台巡检</div>
+          <div class="admin-radar-summary">
+            <div class="radar-row"><span>高风险</span><strong id="sideHighRisk">--</strong></div>
+            <div class="radar-row"><span>邮件失败</span><strong id="sideMailFailed">--</strong></div>
+            <div class="radar-row"><span>报告总数</span><strong id="sideReports">--</strong></div>
+          </div>
+        </div>
+
+        <!-- 共享底部：当前账号信息 + 退出登录。 -->
+        <div class="sidebar-footer">
+          <div class="sidebar-user">
+            <strong id="activeAccount">已登录</strong>
+            <span id="activeRole">学生</span>
+          </div>
+          <button id="switchAccount" type="button" class="ghost">退出登录</button>
+        </div>
+      </aside>
+
+      <!-- 主面板：顶部细导航 + 学生聊天区 / 管理后台大屏（按角色切换）。 -->
+      <section id="mainPanel" class="main">
+        <header class="topbar">
+          <div class="topbar-title">
+            <button id="sidebarExpand" type="button" class="sidebar-toggle topbar-toggle" aria-label="展开侧边栏">☰</button>
+            <div class="topbar-heading">
+              <p class="eyebrow">PeerAgent</p>
+              <h2 id="profileText">未登录</h2>
+            </div>
+          </div>
+          <div class="topbar-actions">
+            <span id="serviceState" class="status-pill">连接中</span>
+            <span id="modelState" class="status-pill">模型模式：读取中</span>
+            <div id="studentTopActions" class="topbar-student" hidden>
+              <span id="sessionBadge" class="badge">READY</span>
+              <button id="memoryButton" type="button" class="ghost">我的画像</button>
+            </div>
+          </div>
+        </header>
+
+        <!-- 学生聊天区：消息流（含欢迎空态）+ 底部大输入框。 -->
+        <div id="messages" class="messages" aria-live="polite"></div>
+        <form id="chatForm" class="composer">
+          <textarea id="messageInput" rows="1" placeholder="给 PeerAgent 发消息"></textarea>
+          <!-- 输入框右下角：模型切换下拉 + 发送按钮（对标主流 AI 聊天产品，只显示本地/在线，不暴露具体模型名）。 -->
+          <div class="composer-footer">
+            <label class="model-switch">
+              <select id="modelSelect" aria-label="切换模型">
+                <option value="ollama">本地模型</option>
+                <option value="openai">在线模型</option>
+              </select>
+            </label>
+          </div>
+          <button id="sendButton" type="submit" class="send-action" aria-label="发送">发送</button>
+        </form>
+
+        <!-- 管理后台大屏：按左侧导航切换各面板，渲染函数全部复用现有逻辑。 -->
+        <section id="adminDashboard" class="admin-dashboard" hidden>
+          <!-- 总览：指标卡 + 统计图表 + 刷新。 -->
+          <section class="admin-panel" data-panel="overview">
+            <header class="admin-panel-head">
+              <div>
+                <p class="eyebrow">Admin Console</p>
+                <h2>管理后台</h2>
+                <p class="state">查看学生对话记录、Excel 写入数据和高风险邮件通知。</p>
+              </div>
+              <button id="adminRefresh" type="button" class="ghost">刷新数据</button>
+            </header>
+            <div id="adminStats" class="admin-stats"></div>
+            <div id="adminCharts" class="admin-charts"></div>
+          </section>
+
+          <!-- 对话记录面板。 -->
+          <section class="admin-panel" data-panel="reports" hidden>
+            <header class="admin-panel-head">
+              <div>
+                <h2>对话记录</h2>
+                <p class="state">点击任一记录查看完整对话</p>
+              </div>
+            </header>
+            <div id="adminReportRows" class="admin-table"></div>
+          </section>
+
+          <!-- Excel 写入数据面板。 -->
+          <section class="admin-panel" data-panel="excel" hidden>
+            <header class="admin-panel-head">
+              <div>
+                <h2>Excel 写入数据</h2>
+                <p class="state">点击记录查看写入字段详情</p>
+              </div>
+            </header>
+            <div id="excelRows" class="admin-table"></div>
+          </section>
+
+          <!-- 邮件发送记录面板。 -->
+          <section class="admin-panel" data-panel="email" hidden>
+            <header class="admin-panel-head">
+              <div>
+                <h2>邮件发送记录</h2>
+                <p class="state">点击记录查看发送详情</p>
+              </div>
+            </header>
+            <div id="emailRows" class="admin-table"></div>
+          </section>
+
+          <!-- 运行轨迹面板。 -->
+          <section class="admin-panel" data-panel="traces" hidden>
+            <header class="admin-panel-head">
+              <div>
+                <h2>运行轨迹</h2>
+                <p class="state">点击记录查看 Agent 步骤</p>
+              </div>
+            </header>
+            <div id="traceRows" class="admin-table"></div>
+          </section>
+
+          <!-- 知识库上传面板。 -->
+          <section class="admin-panel" data-panel="knowledge" hidden>
+            <header class="admin-panel-head">
+              <div>
+                <h2>知识库上传</h2>
+                <p class="state">支持 PDF、Markdown、txt 文件</p>
+              </div>
+            </header>
+            <form id="knowledgeUploadForm" class="knowledge-upload">
+              <label class="file-picker">
+                <input id="knowledgeFile" type="file" accept=".pdf,.md,.markdown,.txt,application/pdf,text/markdown,text/plain">
+                <span>选择文件</span>
+              </label>
+              <button type="submit" class="ghost">上传</button>
+              <p id="knowledgeUploadState" class="state"></p>
+            </form>
+          </section>
+
+          <!-- 审计日志面板（后端接口尚未接入，占位）。 -->
+          <section class="admin-panel" data-panel="audit" hidden>
+            <header class="admin-panel-head">
+              <div>
+                <h2>审计日志</h2>
+                <p class="state">操作审计记录</p>
+              </div>
+            </header>
+            <p class="empty-detail">审计日志模块暂未接入后端接口。</p>
+          </section>
+
+          <!-- 用户管理面板（后端接口尚未接入，占位）。 -->
+          <section class="admin-panel" data-panel="users" hidden>
+            <header class="admin-panel-head">
+              <div>
+                <h2>用户管理</h2>
+                <p class="state">账号与角色管理</p>
+              </div>
+            </header>
+            <p class="empty-detail">用户管理模块暂未接入后端接口。</p>
+          </section>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <!-- 记忆画像弹层：右上角「我的画像」触发，右侧滑出，含记忆列表 + 删除 + 刷新。 -->
+  <aside id="memoryDrawer" class="drawer" hidden>
+    <div class="drawer-mask" data-close-memory></div>
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="memoryDrawerTitle">
+      <header class="drawer-head">
+        <div>
+          <p class="eyebrow">Profile Memory</p>
+          <h2 id="memoryDrawerTitle">记忆画像</h2>
+          <p id="userMemoryState" class="state">暂无画像</p>
+        </div>
+        <div class="drawer-actions">
+          <button id="refreshMemory" type="button" class="ghost">刷新</button>
+          <button id="closeMemory" type="button" class="ghost">关闭</button>
+        </div>
+      </header>
+      <div id="userMemoryList" class="memory-list"></div>
+    </div>
+  </aside>
+
+  <!-- 详情浮层：完整对话、Excel/邮件记录详情、运行轨迹共用的模态弹层。 -->
+  <section id="conversationOverlay" class="conversation-overlay" hidden>
+    <div class="conversation-panel" role="dialog" aria-modal="true" aria-labelledby="conversationTitle">
+      <header class="conversation-head">
+        <div>
+          <p id="conversationKicker" class="eyebrow">完整对话</p>
+          <h2 id="conversationTitle">对话记录</h2>
+          <p id="conversationMeta" class="state"></p>
+        </div>
+        <button id="closeConversation" type="button" class="ghost">关闭</button>
+      </header>
+      <div id="conversationMessages" class="conversation-messages"></div>
+    </div>
+  </section>
+
+  <script src="/app.js?v=20260816-redesign"></script>
+</body>
+</html>
